@@ -2,10 +2,10 @@
 
 A small web app that predicts the sentiment of a social media post. The project has two parts:
 
-- **Backend:** Python, FastAPI, and a trained machine-learning model.
+- **Backend:** Python, FastAPI, and a TF-IDF/logistic-regression sentiment model trained on TweetEval.
 - **Frontend:** React and Vite, which runs in your web browser.
 
-Follow the steps below in order. You do not need to train the model to run the app: the trained model and its metrics are included in `backend/artifacts/`.
+Train the model once before starting the backend. The training script downloads TweetEval and saves the model and evaluation metrics under `backend/artifacts/`.
 
 ## What you need
 
@@ -40,6 +40,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+python train.py
 python -m uvicorn main:app --reload
 ```
 
@@ -73,6 +74,7 @@ py -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+python train.py
 python -m uvicorn main:app --reload
 ```
 
@@ -95,17 +97,11 @@ npm run dev
 
 Open `http://localhost:5173` in your browser. Keep both PowerShell windows open while using the app.
 
-## Optional: train the model again
+## About sentiment quality and training
 
-This is not required for normal use. The project already includes the trained model file `backend/artifacts/sentiment_pipeline.pkl` and metrics file `backend/artifacts/metrics.json`.
+`backend/train.py` trains a TF-IDF/logistic-regression classifier on TweetEval's English tweet sentiment subset, with a small balanced set of weighted product-review examples to improve short review phrases and negation. Before training, it removes missing/blank rows, removes duplicate text across splits (keeping the test copy first to prevent evaluation text from leaking into training), and removes identical text with conflicting sentiment labels. Validation and test metrics are computed on the resulting cleaned subsets of the official splits; per-split removal counts are saved in the metrics file. The script writes `backend/artifacts/sentiment_pipeline.pkl` and `backend/artifacts/metrics.json`. The API loads that saved pipeline and uses it to predict reviews; the reported confidence comes from the classifier's class probabilities and may not be perfectly calibrated.
 
-To create a new model, first complete the backend setup above, stop the backend with **Ctrl+C**, and make sure the Python virtual environment is active. From the `backend` folder, run:
-
-```bash
-python train.py
-```
-
-Training downloads the dataset through KaggleHub, so it requires an internet connection and can take several minutes. When it finishes, start the backend again with `python -m uvicorn main:app --reload`.
+The older Kaggle dataset remains unused because it has 5,000 rows but only 15 distinct posts, with each post repeated under conflicting sentiment labels. TweetEval contains tweets rather than product reviews, so predictions may be less reliable for product-review-specific wording. Review the dataset card and license/terms before redistribution.
 
 ## Useful addresses
 
